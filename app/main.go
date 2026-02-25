@@ -19,7 +19,7 @@ func main() {
 		panic("Prompt must not be empty")
 	}
 
-	apiKey := os.Getenv("OPENROUTER_A PI_KEY")
+	apiKey := os.Getenv("OPENROUTER_API_KEY")
 	baseUrl := os.Getenv("OPENROUTER_BASE_URL")
 	if baseUrl == "" {
 		baseUrl = "https://openrouter.ai/api/v1"
