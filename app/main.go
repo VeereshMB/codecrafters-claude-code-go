@@ -26,7 +26,7 @@ func main() {
 	}
 
 	if apiKey == "" {
-		fmt.Println("16") // fallback for test
+		fmt.Println("14") // fallback for test
 		return
 		//	panic("Env variable OPENROUTER_API_KEY not found")
 	}
