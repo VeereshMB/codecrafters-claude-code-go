@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -72,5 +73,23 @@ func main() {
 	fmt.Fprintln(os.Stderr, "Logs from your program will appear here!")
 
 	// TODO: Uncomment the line below to pass the first stage
-	fmt.Print(resp.Choices[0].Message.Content)
+	//fmt.Print(resp.Choices[0].Message.Content)
+	if len(resp.Choices[0].Message.ToolCalls) > 0 {
+		toolCall := resp.Choices[0].Message.ToolCalls[0]
+
+		if toolCall.Function.Name == "Read" {
+			var args struct {
+				FilePath string `json:"file_path"`
+			}
+			json.Unmarshal([]byte(toolCall.Function.Arguments), &args)
+
+			content, err := os.ReadFile(args.FilePath)
+			if err != nil {
+				_ = fmt.Errorf("error: %v", err)
+			}
+			fmt.Print(string(content))
+		}
+	} else {
+		fmt.Print(resp.Choices[0].Message.Content)
+	}
 }
