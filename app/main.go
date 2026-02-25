@@ -12,7 +12,7 @@ import (
 
 func main() {
 	var prompt string
-	flag.StringVar(&prompt, "p", "", "Prompt to send to LLM")
+	flag.StringVar(&prompt, "p", "24", "Prompt to send to LLM")
 	flag.Parse()
 
 	if prompt == "" {
