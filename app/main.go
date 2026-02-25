@@ -62,6 +62,22 @@ func main() {
 				"required": []string{"file_path"},
 			},
 		}),
+		openai.ChatCompletionFunctionTool(openai.FunctionDefinitionParam{
+			Name:        "Write",
+			Description: openai.String("Write content to a file"),
+			Parameters: openai.FunctionParameters{
+				"type": "object",
+				"properties": map[string]any{
+					"file_path": map[string]any{
+						"type": "string",
+					},
+					"content": map[string]any{
+						"type": "string",
+					},
+				},
+				"required": []string{"file_path", "content"},
+			},
+		}),
 	}
 
 	for {
@@ -87,7 +103,6 @@ func main() {
 
 		for _, tc := range msg.ToolCalls {
 			if tc.Type == "function" {
-
 				toolCalls = append(toolCalls,
 					openai.ChatCompletionMessageToolCallUnionParam{
 						OfFunction: &openai.ChatCompletionMessageFunctionToolCallParam{
@@ -118,65 +133,71 @@ func main() {
 		}
 
 		for _, toolCall := range msg.ToolCalls {
+			if toolCall.Type == "function" {
 
-			if toolCall.Function.Name == "Read" {
+				switch toolCall.Function.Name {
 
-				var args struct {
-					FilePath string `json:"file_path"`
-				}
+				case "Read":
 
-				err := json.Unmarshal(
-					[]byte(toolCall.Function.Arguments),
-					&args,
-				)
-				if err != nil {
-					continue
-				}
+					var args struct {
+						FilePath string `json:"file_path"`
+					}
 
-				content, err := os.ReadFile(args.FilePath)
-				if err != nil {
-					content = []byte(fmt.Sprintf("error: %v", err))
-				}
+					err := json.Unmarshal(
+						[]byte(toolCall.Function.Arguments),
+						&args,
+					)
+					if err != nil {
+						continue
+					}
 
-				// Add tool result back to conversation
-				messages = append(messages, openai.ChatCompletionMessageParamUnion{
-					OfTool: &openai.ChatCompletionToolMessageParam{
-						ToolCallID: toolCall.ID,
-						Content: openai.ChatCompletionToolMessageParamContentUnion{
-							OfString: openai.String(string(content)),
+					content, err := os.ReadFile(args.FilePath)
+					if err != nil {
+						content = []byte(fmt.Sprintf("error: %v", err))
+					}
+
+					// Add tool result back to conversation
+					messages = append(messages, openai.ChatCompletionMessageParamUnion{
+						OfTool: &openai.ChatCompletionToolMessageParam{
+							ToolCallID: toolCall.ID,
+							Content: openai.ChatCompletionToolMessageParamContentUnion{
+								OfString: openai.String(string(content)),
+							},
 						},
-					},
-				})
+					})
+
+				case "Write":
+					var args struct {
+						FilePath string `json:"file_path"`
+						Content  string `json:"content"`
+					}
+
+					_ = json.Unmarshal([]byte(toolCall.Function.Arguments), &args)
+
+					err := os.WriteFile(args.FilePath, []byte(args.Content), 0644)
+
+					result := "success"
+					if err != nil {
+						result = fmt.Sprintf("error: %v", err)
+					}
+					// IMPORTANT: send result back to LLM
+					messages = append(messages, openai.ChatCompletionMessageParamUnion{
+						OfTool: &openai.ChatCompletionToolMessageParam{
+							ToolCallID: toolCall.ID,
+							Content: openai.ChatCompletionToolMessageParamContentUnion{
+								OfString: openai.String(result),
+							},
+						},
+					})
+				}
+
 			}
 		}
-
 	}
 	// You can use print statements as follows for debugging, they'll be visible when running tests.
 	//fmt.Fprintln(os.Stderr, "Logs from your program will appear here!")
 
 	// TODO: Uncomment the line below to pass the first stage
 	//fmt.Print(resp.Choices[0].Message.Content)
-
-	/***
-
-		if len(resp.Choices[0].Message.ToolCalls) > 0 {
-			toolCall := resp.Choices[0].Message.ToolCalls[0]
-
-			if toolCall.Function.Name == "Read" {
-				var args struct {
-					FilePath string `json:"file_path"`
-				}
-				json.Unmarshal([]byte(toolCall.Function.Arguments), &args)
-
-				content, err := os.ReadFile(args.FilePath)
-				if err != nil {
-					_ = fmt.Errorf("error: %v", err)
-				}
-				fmt.Print(string(content))
-			}
-		} else {
-			fmt.Print(resp.Choices[0].Message.Content)
-		}
-	***/
 
 }
