@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"os/exec"
 
 	"github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
@@ -76,6 +77,19 @@ func main() {
 					},
 				},
 				"required": []string{"file_path", "content"},
+			},
+		}),
+		openai.ChatCompletionFunctionTool(openai.FunctionDefinitionParam{
+			Name:        "Bash",
+			Description: openai.String("Execute a shell command"),
+			Parameters: openai.FunctionParameters{
+				"type": "object",
+				"properties": map[string]any{
+					"command": map[string]any{
+						"type": "string",
+					},
+				},
+				"required": []string{"command"},
 			},
 		}),
 	}
@@ -189,6 +203,34 @@ func main() {
 							},
 						},
 					})
+
+				case "Bash":
+					var args struct {
+						Command string `json:"command"`
+					}
+
+					_ = json.Unmarshal([]byte(toolCall.Function.Arguments), &args)
+
+					// Execute command
+					cmd := exec.Command("bash", "-c", args.Command)
+
+					output, err := cmd.CombinedOutput()
+
+					result := string(output)
+					if err != nil {
+						result = fmt.Sprintf("error: %v\n%s", err, output)
+					}
+
+					// Send result back to LLM
+					messages = append(messages, openai.ChatCompletionMessageParamUnion{
+						OfTool: &openai.ChatCompletionToolMessageParam{
+							ToolCallID: toolCall.ID,
+							Content: openai.ChatCompletionToolMessageParamContentUnion{
+								OfString: openai.String(result),
+							},
+						},
+					})
+
 				}
 
 			}
