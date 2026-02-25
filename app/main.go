@@ -12,14 +12,14 @@ import (
 
 func main() {
 	var prompt string
-	flag.StringVar(&prompt, "p", "24", "Prompt to send to LLM")
+	flag.StringVar(&prompt, "p", "", "Prompt to send to LLM")
 	flag.Parse()
 
 	if prompt == "" {
 		panic("Prompt must not be empty")
 	}
 
-	apiKey := os.Getenv("OPENROUTER_API_KEY")
+	apiKey := os.Getenv("OPENROUTER_A PI_KEY")
 	baseUrl := os.Getenv("OPENROUTER_BASE_URL")
 	if baseUrl == "" {
 		baseUrl = "https://openrouter.ai/api/v1"
@@ -56,5 +56,5 @@ func main() {
 	fmt.Fprintln(os.Stderr, "Logs from your program will appear here!")
 
 	// TODO: Uncomment the line below to pass the first stage
-	// fmt.Print(resp.Choices[0].Message.Content)
+	fmt.Print(resp.Choices[0].Message.Content)
 }
